@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>emara</title>
+  <meta name="color-scheme" content="light dark" />
+  <style>
+    :root {
+      --blue: #1a73e8;
+      --red: #ea4335;
+      --yellow: #fbbc05;
+      --green: #34a853;
+      --text: #202124;
+      --muted: #5f6368;
+      --border: #dadce0;
+      --hover: rgba(60,64,67,.08);
+      --shadow: 0 1px 6px rgba(32,33,36,.28);
+    }
+    html, body {
+      height: 100%;
+      margin: 0;
+      font: 14px/1.4 system-ui, -apple-system, Segoe UI, Roboto, Arial, "Helvetica Neue", sans-serif;
+      color: var(--text);
+      background: #fff;
+    }
+    a { color: var(--text); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Header (top-right links) */
+    .hdr {
+      display: flex; justify-content: flex-end; gap: 16px;
+      padding: 12px 16px; align-items: center;
+    }
+    .hdr a { color: var(--muted); font-size: 13px; }
+    .hdr .apps {
+      width: 24px; height: 24px; border-radius: 50%;
+      display: grid; grid-template-columns: repeat(3, 6px); grid-auto-rows: 6px; gap: 3px;
+      padding: 4px; box-sizing: content-box; cursor: pointer;
+    }
+    .hdr .apps span { width: 6px; height: 6px; background: #5f6368; border-radius: 50%; }
+    .hdr .signin {
+      padding: 8px 14px; background: var(--blue); color: #fff; border-radius: 4px; font-weight: 600;
+    }
+    .hdr .signin:hover { filter: brightness(.95); text-decoration: none; }
+
+    /* Main */
+    .wrap {
+      min-height: calc(100% - 120px);
+      display: grid;
+      place-items: center;
+    }
+    .main { text-align: center; margin-top: -8vh; width: 100%; }
+
+    /* “Logo” wordmark */
+    .logo {
+      font-size: clamp(64px, 10vw, 92px);
+      font-weight: 700;
+      letter-spacing: -1px;
+      user-select: none;
+      display: inline-block;
+      line-height: 1;
+      font-family: Product Sans, Google Sans, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    }
+    .logo .e1 { color: var(--blue); }
+    .logo .m  { color: var(--red); }
+    .logo .a1 { color: var(--yellow); }
+    .logo .r  { color: var(--blue); }
+    .logo .a2 { color: var(--green); }
+
+    /* Search box */
+    .bar {
+      margin: 26px auto 24px;
+      max-width: 584px;
+      display: flex; align-items: center; gap: 8px;
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 8px 14px;
+      box-shadow: none; transition: box-shadow .15s, border-color .15s;
+    }
+    .bar:focus-within { box-shadow: var(--shadow); border-color: transparent; }
+    .bar .mag {
+      width: 20px; height: 20px; opacity: .55;
+      background: radial-gradient(currentColor 60%, transparent 61%);
+      color: var(--muted);
+      border-radius: 50%;
+      position: relative; flex: 0 0 20px;
+    }
+    .bar .mag::after {
+      content: ""; position: absolute; right: -4px; bottom: -3px;
+      width: 8px; height: 2px; background: currentColor; transform: rotate(45deg); border-radius: 2px;
+    }
+    .bar input {
+      flex: 1; border: 0; outline: none; font-size: 16px; color: var(--text);
+    }
+    .bar .kbd {
+      font-size: 12px; color: var(--muted); border: 1px solid var(--border);
+      padding: 2px 4px; border-radius: 3px; user-select: none;
+    }
+    .bar .mic, .bar .cam {
+      width: 24px; height: 24px; border-radius: 50%; cursor: pointer; position: relative;
+    }
+    .bar .mic::before, .bar .cam::before {
+      content:""; position:absolute; inset:0; margin:auto; width:14px; height:14px; opacity:.75;
+    }
+    .bar .mic::before { /* microphone glyph */
+      border:2px solid var(--red); border-radius: 6px 6px 4px 4px; border-bottom: 0;
+      box-shadow: 0 9px 0 0 var(--red), 0 11px 0 0 var(--red);
+      clip-path: inset(-2px -2px 6px -2px);
+    }
+    .bar .cam::before { /* camera glyph */
+      border:2px solid var(--blue); border-radius:3px; 
+      box-shadow: 8px -4px 0 -4px var(--blue); /* small triangle-ish tab */
+    }
+
+    /* Buttons */
+    .btns { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+    .btns button {
+      border:1px solid transparent; background:#f8f9fa; color:#3c4043;
+      padding: 8px 14px; border-radius:4px; font-size:14px; cursor:pointer;
+    }
+    .btns button:hover { border-color: var(--border); background:#f8f9fa; }
+
+    .results {
+      max-width: 652px;
+      margin: 0 auto;
+      padding: 24px 0 80px;
+      display: none;
+      text-align: left;
+    }
+    .results.active { display: block; }
+    .results h2 {
+      margin: 0 0 12px;
+      font-size: 18px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .results .status {
+      margin-bottom: 12px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .results .status.error { color: var(--red); }
+    .result {
+      padding: 12px 16px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      transition: border-color .15s, box-shadow .15s;
+      background: #fff;
+      box-shadow: 0 1px 2px rgba(32,33,36,.1);
+      margin-bottom: 14px;
+    }
+    .result:hover { border-color: var(--border); box-shadow: 0 1px 4px rgba(32,33,36,.18); }
+    .result h3 {
+      margin: 0 0 6px;
+      font-size: 16px;
+      color: var(--blue);
+      font-weight: 500;
+    }
+    .result p {
+      margin: 0;
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+    .result .meta {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .stats {
+      max-width: 652px;
+      margin: 32px auto 0;
+      text-align: left;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .stats strong { color: var(--text); }
+    .stats button {
+      margin-left: 12px;
+      padding: 4px 10px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: #f8f9fa;
+      cursor: pointer;
+    }
+
+    .status-line {
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .status-line.error { color: var(--red); }
+    .status-line.success { color: var(--green); }
+
+    /* Footer */
+    .ftr {
+      border-top: 1px solid #e4e4e4;
+      background: #f2f2f2;
+      color: #70757a;
+      font-size: 14px;
+    }
+    .ftr .row {
+      display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px;
+      padding: 12px 24px;
+    }
+    .ftr .links { display:flex; flex-wrap:wrap; gap:16px; }
+    .country {
+      padding: 12px 24px; border-bottom: 1px solid #e4e4e4; color:#70757a;
+    }
+
+    /* Dark mode tweak */
+    @media (prefers-color-scheme: dark) {
+      body { background: #202124; color: #e8eaed; }
+      .hdr a { color: #e8eaed; opacity:.85; }
+      .bar { border-color: #5f6368; background: #303134; }
+      .bar input { color: #e8eaed; }
+      .ftr { background: #171717; border-top-color: #2b2b2b; }
+      .country { border-bottom-color: #2b2b2b; }
+      .btns button { background: #303134; color: #e8eaed; border-color: #5f6368; }
+      .btns button:hover { filter: brightness(1.1); }
+      .results .status { color: #9aa0a6; }
+      .results .status.error { color: #f28b82; }
+      .result { background: #303134; border-color: #5f6368; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+      .result:hover { border-color: #8ab4f8; box-shadow: 0 1px 8px rgba(138,180,248,.5); }
+      .result h3 { color: #8ab4f8; }
+      .result .meta { color: #9aa0a6; }
+      .stats strong { color: #e8eaed; }
+      .stats button { background: #303134; color: #e8eaed; border-color: #5f6368; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header class="hdr" aria-label="Header">
+    <a href="#">Gmail</a>
+    <a href="#">Images</a>
+    <div class="apps" aria-label="Apps" role="button" title="Apps">
+      <span></span><span></span><span></span>
+      <span></span><span></span><span></span>
+      <span></span><span></span><span></span>
+    </div>
+    <a class="signin" href="#">Sign in</a>
+  </header>
+
+  <!-- Main -->
+  <main class="wrap">
+    <div class="main" role="main">
+      <div class="logo" aria-label="emara">
+        <span class="e1">e</span><span class="m">m</span><span class="a1">a</span><span class="r">r</span><span class="a2">a</span>
+      </div>
+
+      <form class="bar" role="search" aria-label="Search emara" onsubmit="event.preventDefault(); performSearch(this.q.value);">
+        <div class="mag" aria-hidden="true"></div>
+        <input name="q" type="text" aria-label="Search" autocomplete="off" autofocus />
+        <div class="kbd">/</div>
+        <div class="mic" title="Search by voice" aria-label="Search by voice" onclick="startVoiceSearch()"></div>
+        <div class="cam" title="Search by image" aria-label="Search by image" onclick="startImageSearch()"></div>
+      </form>
+
+      <div class="btns">
+        <button type="button" onclick="go()">Emara Search</button>
+        <button type="button" onclick="lucky()">I’m Feeling Emara</button>
+      </div>
+
+      <section id="stats" class="stats" aria-live="polite">
+        <strong id="stats-total">0 documents indexed.</strong>
+        <button type="button" onclick="refreshStats()">Refresh</button>
+        <button type="button" onclick="scanPdfs()">Scan PDFs</button>
+        <div id="pdf-status" class="status-line"></div>
+        <div id="stats-preview"></div>
+      </section>
+
+      <section id="results" class="results" aria-live="polite" aria-busy="false">
+        <h2>Results</h2>
+        <div id="results-status" class="status"></div>
+        <div id="results-list"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="ftr" aria-label="Footer">
+    <div class="country">Egypt</div>
+    <div class="row">
+      <div class="links">
+        <a href="#">About</a>
+        <a href="#">Advertising</a>
+        <a href="#">Business</a>
+        <a href="#">How Search works</a>
+      </div>
+      <div class="links">
+        <a href="#">Privacy</a>
+        <a href="#">Terms</a>
+        <a href="#">Settings</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const inputEl = document.querySelector('input[name="q"]');
+    const resultsSection = document.getElementById('results');
+    const resultsStatus = document.getElementById('results-status');
+    const resultsList = document.getElementById('results-list');
+    const statsTotal = document.getElementById('stats-total');
+    const statsPreview = document.getElementById('stats-preview');
+    const pdfStatus = document.getElementById('pdf-status');
+
+    // Keyboard "/" to focus search like Google
+    document.addEventListener('keydown', (e) => {
+      if (e.key === '/' && !/input|textarea/i.test(document.activeElement.tagName)) {
+        inputEl.focus();
+        e.preventDefault();
+      }
+    });
+
+    function setStatus(text, { error = false, busy = false } = {}) {
+      resultsSection.setAttribute('aria-busy', busy ? 'true' : 'false');
+      resultsStatus.textContent = text;
+      resultsStatus.classList.toggle('error', Boolean(error));
+    }
+
+    function renderResults(hits) {
+      resultsList.innerHTML = '';
+      hits.forEach((hit) => {
+        const article = document.createElement('article');
+        article.className = 'result';
+
+        const title = document.createElement('h3');
+        title.textContent = hit.id || 'Untitled document';
+        article.appendChild(title);
+
+        const snippet = document.createElement('p');
+        snippet.textContent = hit.text || '';
+        article.appendChild(snippet);
+
+        const metaParts = [];
+        if (typeof hit.score === 'number') {
+          metaParts.push(`score: ${hit.score.toFixed(3)}`);
+        }
+        if (hit.metadata && typeof hit.metadata === 'object') {
+          Object.entries(hit.metadata).forEach(([key, value]) => {
+            if (value !== undefined && value !== null && value !== '') {
+              metaParts.push(`${key}: ${value}`);
+            }
+          });
+        }
+
+        if (metaParts.length) {
+          const meta = document.createElement('div');
+          meta.className = 'meta';
+          meta.textContent = metaParts.join(' · ');
+          article.appendChild(meta);
+        }
+
+        resultsList.appendChild(article);
+      });
+    }
+
+    async function refreshStats() {
+      try {
+        const response = await fetch('/documents?limit=5');
+        if (!response.ok) throw new Error('Failed to load stats');
+        const data = await response.json();
+        statsTotal.textContent = `${data.total} document${data.total === 1 ? '' : 's'} indexed.`;
+        if (data.items && data.items.length) {
+          const list = data.items.map((item) => {
+            const preview = (item.text_preview || '').slice(0, 120);
+            return `<div><strong>${item.id}</strong> – ${preview}${preview.length === 120 ? '…' : ''}</div>`;
+          }).join('');
+          statsPreview.innerHTML = list;
+        } else {
+          statsPreview.textContent = 'No documents yet. Try ingesting text or a file below.';
+        }
+      } catch (err) {
+        statsTotal.textContent = 'Could not load document stats.';
+        statsPreview.textContent = '';
+        console.error(err);
+      }
+    }
+
+    async function performSearch(query) {
+      const q = (query || '').trim();
+      resultsSection.classList.add('active');
+
+      if (!q) {
+        setStatus('Enter a query to search.', { error: true });
+        resultsList.innerHTML = '';
+        return;
+      }
+
+      setStatus('Searching…', { busy: true });
+      resultsList.innerHTML = '';
+
+      try {
+        const response = await fetch(`/search?q=${encodeURIComponent(q)}`);
+        if (!response.ok) {
+          throw new Error(`Search failed with status ${response.status}`);
+        }
+        const data = await response.json();
+        if (!data.hits || data.hits.length === 0) {
+          setStatus(`No results for "${q}".`);
+          return;
+        }
+        setStatus(`${data.hits.length} result${data.hits.length === 1 ? '' : 's'} for "${q}".`);
+        renderResults(data.hits);
+      } catch (err) {
+        console.error(err);
+        setStatus('Something went wrong while searching.', { error: true });
+      }
+    }
+
+    async function go() {
+      await performSearch(inputEl.value);
+    }
+
+    async function lucky() {
+      if (!inputEl.value.trim()) {
+        inputEl.focus();
+        return;
+      }
+      await performSearch(inputEl.value);
+      const firstResult = resultsList.querySelector('.result');
+      if (firstResult) {
+        firstResult.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      await refreshStats();
+    }
+
+    function startVoiceSearch() {
+      alert('Voice search coming soon!');
+    }
+
+    function startImageSearch() {
+      alert('Image search coming soon!');
+    }
+
+    async function scanPdfs() {
+      if (pdfStatus) {
+        pdfStatus.textContent = 'Scanning PDF folder...';
+        pdfStatus.classList.remove('error', 'success');
+      }
+      try {
+        const response = await fetch('/ingest/pdfs', { method: 'POST' });
+        if (!response.ok) {
+          const data = await response.json().catch(() => ({}));
+          throw new Error(data.detail || 'PDF scan failed.');
+        }
+        const data = await response.json();
+        if (data.added_chunks) {
+          if (pdfStatus) {
+            pdfStatus.textContent = `Indexed ${data.added_chunks} chunk(s) from ${data.processed} PDF file(s).`;
+            pdfStatus.classList.add('success');
+          }
+        } else if (data.missing_dir) {
+          if (pdfStatus) {
+            pdfStatus.textContent = 'PDF directory not found.';
+            pdfStatus.classList.add('error');
+          }
+        } else {
+          if (pdfStatus) {
+            pdfStatus.textContent = 'No new PDFs to ingest.';
+            pdfStatus.classList.add('success');
+          }
+        }
+        await refreshStats();
+      } catch (err) {
+        console.error(err);
+        if (pdfStatus) {
+          pdfStatus.textContent = err.message || 'PDF scan failed.';
+          pdfStatus.classList.add('error');
+        }
+      }
+    }
+
+    refreshStats();
+  </script>
+</body>
+</html>
